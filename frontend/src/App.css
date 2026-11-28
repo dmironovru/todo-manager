@@ -267,6 +267,13 @@ body {
   color: var(--danger);
 }
 
+.loading, .empty-state {
+  text-align: center;
+  color: var(--text-secondary);
+  padding: 1.5rem 0;
+  margin: 0;
+}
+
 /* Адаптация для мобильных */
 @media (max-width: 768px) {
   .App {

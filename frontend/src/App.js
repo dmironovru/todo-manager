@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import './App.css';
 
@@ -10,58 +10,73 @@ function App() {
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchTasks();
-  }, []);
-
-  const fetchTasks = async () => {
+  const fetchTasks = useCallback(async () => {
     try {
       const res = await axios.get(API_BASE);
-      // Защита: убеждаемся, что данные — массив
-      if (Array.isArray(res.data)) {
-        setTasks(res.data);
-      } else {
-        console.error('API вернул не массив:', res.data);
-        setTasks([]);
+      if (!Array.isArray(res.data)) {
+        throw new Error('API вернул не массив');
       }
+      setTasks(res.data);
       setErrorMessage('');
     } catch (err) {
       console.error('Ошибка загрузки:', err);
       setErrorMessage('Ошибка загрузки задач');
       setTasks([]);
+    } finally {
+      setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    fetchTasks();
+  }, [fetchTasks]);
+
+  const reportError = (err, message) => {
+    console.error(message, err);
+    setErrorMessage(message);
   };
 
   const addTask = async () => {
-    if (!newTask.trim()) return;
+    const title = newTask.trim();
+    if (!title) return;
+
     try {
-      await axios.post(API_BASE, { title: newTask });
+      const { data } = await axios.post(API_BASE, { title });
+      if (data && data.id) {
+        // Ответ бэкенда — источник правды: не делаем лишний GET и не ловим гонки.
+        setTasks((prev) => [...prev, data]);
+      } else {
+        await fetchTasks();
+      }
       setNewTask('');
-      fetchTasks();
+      setErrorMessage('');
     } catch (err) {
-      console.error('Ошибка добавления:', err);
-      setErrorMessage('Ошибка добавления задачи');
+      reportError(err, 'Ошибка добавления задачи');
     }
   };
 
   const deleteTask = async (id) => {
     try {
       await axios.delete(`${API_BASE}/${id}`);
-      fetchTasks();
+      setTasks((prev) => prev.filter((task) => task.id !== id));
+      if (editingId === id) setEditingId(null);
+      setErrorMessage('');
     } catch (err) {
-      console.error('Ошибка удаления:', err);
-      setErrorMessage('Ошибка удаления задачи');
+      reportError(err, 'Ошибка удаления задачи');
     }
   };
 
-  const updateTask = async (id, completed) => {
+  const updateTask = async (id, changes) => {
     try {
-      await axios.put(`${API_BASE}/${id}`, { completed });
-      fetchTasks();
+      const { data } = await axios.put(`${API_BASE}/${id}`, changes);
+      setTasks((prev) =>
+        prev.map((task) => (task.id === id ? { ...task, ...data } : task))
+      );
+      setErrorMessage('');
     } catch (err) {
-      console.error('Ошибка обновления:', err);
-      setErrorMessage('Ошибка обновления задачи');
+      reportError(err, 'Ошибка обновления задачи');
     }
   };
 
@@ -71,32 +86,38 @@ function App() {
   };
 
   const saveEdit = async (id) => {
+    const title = editText.trim();
+    if (!title) {
+      setErrorMessage('Название задачи не может быть пустым');
+      return;
+    }
+
     try {
-      await axios.put(`${API_BASE}/${id}`, { title: editText });
+      const { data } = await axios.put(`${API_BASE}/${id}`, { title });
+      setTasks((prev) =>
+        prev.map((task) => (task.id === id ? { ...task, ...data } : task))
+      );
       setEditingId(null);
-      fetchTasks();
+      setErrorMessage('');
     } catch (err) {
-      console.error('Ошибка сохранения:', err);
-      setErrorMessage('Ошибка сохранения задачи');
+      reportError(err, 'Ошибка сохранения задачи');
     }
   };
 
   const clearAllTasks = async () => {
-    if (window.confirm('Удалить все задачи? Это действие нельзя отменить.')) {
-      try {
-        await axios.delete(API_BASE);
-        fetchTasks();
-        setErrorMessage('');
-      } catch (err) {
-        console.error('Ошибка очистки:', err);
-        setErrorMessage('Ошибка очистки задач');
-      }
+    if (!window.confirm('Удалить все задачи? Это действие нельзя отменить.')) return;
+
+    try {
+      await axios.delete(API_BASE);
+      setTasks([]);
+      setEditingId(null);
+      setErrorMessage('');
+    } catch (err) {
+      reportError(err, 'Ошибка очистки задач');
     }
   };
 
-  // Защита: если tasks не массив, показываем 0
-  const completedCount = Array.isArray(tasks) ? tasks.filter(t => t.completed).length : 0;
-  const tasksLength = Array.isArray(tasks) ? tasks.length : 0;
+  const completedCount = tasks.filter((task) => task.completed).length;
 
   return (
     <div className="App">
@@ -110,25 +131,31 @@ function App() {
           type="text"
           value={newTask}
           onChange={(e) => setNewTask(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && addTask()}
           placeholder="Новая задача..."
-          onKeyPress={(e) => e.key === 'Enter' && addTask()}
+          aria-label="Новая задача"
         />
         <button onClick={addTask}>➕ Добавить</button>
       </div>
 
       {errorMessage && (
-        <div className="error-message">{errorMessage}</div>
+        <div className="error-message" role="alert">{errorMessage}</div>
       )}
 
       <div className="stats-bar">
-        <span className="task-count">📌 Всего: {tasksLength} | ✅ Выполнено: {completedCount}</span>
-        {tasksLength > 0 && (
+        <span className="task-count">📌 Всего: {tasks.length} | ✅ Выполнено: {completedCount}</span>
+        {tasks.length > 0 && (
           <button className="clear-btn" onClick={clearAllTasks}>🗑 Очистить всё</button>
         )}
       </div>
 
+      {loading && <p className="loading">Загрузка задач...</p>}
+      {!loading && tasks.length === 0 && !errorMessage && (
+        <p className="empty-state">Пока нет задач — добавьте первую 👆</p>
+      )}
+
       <ul className="tasks-list">
-        {Array.isArray(tasks) && tasks.map(task => (
+        {tasks.map((task) => (
           <li key={task.id} className={task.completed ? 'completed' : ''}>
             {editingId === task.id ? (
               <input
@@ -137,7 +164,8 @@ function App() {
                 value={editText}
                 onChange={(e) => setEditText(e.target.value)}
                 onBlur={() => saveEdit(task.id)}
-                onKeyPress={(e) => e.key === 'Enter' && saveEdit(task.id)}
+                onKeyDown={(e) => e.key === 'Enter' && saveEdit(task.id)}
+                aria-label={`Редактировать: ${task.title}`}
                 autoFocus
               />
             ) : (
@@ -146,7 +174,8 @@ function App() {
                   className="task-checkbox"
                   type="checkbox"
                   checked={task.completed}
-                  onChange={() => updateTask(task.id, !task.completed)}
+                  onChange={() => updateTask(task.id, { completed: !task.completed })}
+                  aria-label={`Выполнено: ${task.title}`}
                 />
                 <span className="task-title" onDoubleClick={() => startEdit(task)}>
                   {task.title}
