@@ -2,7 +2,7 @@
 
 React 19 + Axios на Create React App. Задачи загружаются с `/api/tasks`, в Docker запросы проксируются Nginx, локально — dev-proxy из `package.json`.
 
-[Демо](https://dmitrymironov.ru/lab/) · [Основной README](../README.md)
+[Основной README](../README.md)
 
 ## Запуск
 
