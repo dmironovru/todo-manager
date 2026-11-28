@@ -2,7 +2,7 @@
 
 REST API на Go 1.22 (`net/http` + pgx v5) и PostgreSQL 16. Схема `tasks` создаётся автоматически при старте.
 
-[Демо](https://dmitrymironov.ru/lab/) · [Основной README](../README.md)
+[Основной README](../README.md)
 
 ## Запуск
 

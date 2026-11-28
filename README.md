@@ -2,7 +2,7 @@
 
 Небольшой менеджер задач для портфолио: создание, редактирование, отметка о выполнении и удаление задач. Без авторизации и искусственного ограничения на количество дел — всё хранится в PostgreSQL и поднимается одной командой.
 
-[Живое демо](https://dmitrymironov.ru/lab/) · [Отчёт по code review](docs/REVIEW.md)
+[![CI](https://github.com/dmironovru/todo-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/dmironovru/todo-manager/actions/workflows/ci.yml) · [Отчёт по code review](docs/REVIEW.md)
 
 ## 📸 Скриншоты
 
