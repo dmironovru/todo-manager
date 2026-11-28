@@ -62,11 +62,9 @@ func main() {
 	// Создаём таблицу, если её нет
 	initDB()
 
-	// Healthcheck эндпоинт
-	http.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("OK"))
-	})
+	// Healthcheck доступен напрямую и через nginx-прокси фронтенда.
+	http.HandleFunc("GET /health", health)
+	http.HandleFunc("GET /api/health", health)
 
 	http.HandleFunc("GET /api/tasks", corsMiddleware(getTasks))
 	http.HandleFunc("POST /api/tasks", corsMiddleware(createTask))
@@ -197,6 +195,11 @@ func corsMiddleware(next http.HandlerFunc) http.HandlerFunc {
 		}
 		next(w, r)
 	}
+}
+
+func health(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	_, _ = io.WriteString(w, "OK")
 }
 
 func getTasks(w http.ResponseWriter, r *http.Request) {

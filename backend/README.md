@@ -1,34 +1,42 @@
-# 🚀 Todo Manager — Backend (Go + PostgreSQL)
+# Backend — Todo Manager
 
-REST API для менеджера задач с ограничением на 10 задач.
+REST API на Go 1.22 (`net/http` + pgx v5) и PostgreSQL 16. Схема `tasks` создаётся автоматически при старте.
 
-## Демо
-[https://dmitrymironov.ru/lab/](https://dmitrymironov.ru/lab/)
+[Демо](https://dmitrymironov.ru/lab/) · [Основной README](../README.md)
 
-## Технологии
-- Go 1.25+
-- PostgreSQL 16
-- pgx (драйвер)
-- systemd
+## Запуск
 
-## API Endpoints
+Бэкенд не стартует без `DATABASE_URL` — зашитых паролей в коде нет:
+
+```bash
+export DATABASE_URL='postgres://todo_user:todo_pass@localhost:5432/todo_db'
+export CORS_ORIGINS='http://localhost:3000,http://127.0.0.1:3000'
+go run .
+```
+
+Из корня репозитория проще использовать `./start.sh` — он поднимет всё через Docker Compose.
+
+## API
 
 | Метод | Путь | Описание |
-|-------|------|----------|
-| GET | `/api/tasks` | Получить все задачи |
-| POST | `/api/tasks` | Создать задачу (макс 10) |
-| PUT | `/api/tasks/{id}` | Обновить задачу (title/completed) |
-| DELETE | `/api/tasks/{id}` | Удалить задачу |
-| DELETE | `/api/tasks` | Очистить все задачи |
+|---|---|---|
+| `GET` | `/health`, `/api/health` | Проверка живости (второй адрес — через Nginx) |
+| `GET` | `/api/tasks` | Все задачи |
+| `POST` | `/api/tasks` | Создать задачу |
+| `PUT` | `/api/tasks/{id}` | Частичное обновление `title` / `completed` |
+| `DELETE` | `/api/tasks/{id}` | Удалить задачу |
+| `DELETE` | `/api/tasks` | Удалить все задачи |
 
-## Запуск локально
+Тело запроса ≤ 1 MiB, название ≤ 500 символов и не может быть пустым. Отсутствующие поля `PUT` сохраняют прежние значения. `CORS_ORIGINS` задаёт список разрешённых Origin; пустое значение означает same-origin.
 
-### Требования
-- PostgreSQL 16+
-- Go 1.25+
+## Проверки
 
-### Настройка БД
-```sql
-CREATE DATABASE todo_db;
-CREATE USER todo_user WITH PASSWORD 'your_strong_password';
-GRANT ALL PRIVILEGES ON DATABASE todo_db TO todo_user;
+```bash
+gofmt -l .
+go vet ./...
+go test ./...                       # API-тесты пропустятся без БД
+DATABASE_URL='postgres://...' go test -count=1 -v ./...
+go build ./...
+```
+
+Тесты API требуют живой PostgreSQL и очищают таблицу `tasks` через `TRUNCATE` — не запускайте их против боевой базы.

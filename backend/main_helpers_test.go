@@ -9,6 +9,15 @@ import (
 
 // Эти тесты не требуют PostgreSQL: хендлеры отклоняют запрос до обращения к БД.
 
+func TestHealthHandlers(t *testing.T) {
+	for _, path := range []string{"/health", "/api/health"} {
+		w := call(health, http.MethodGet, path, "", "")
+		if w.Code != http.StatusOK || w.Body.String() != "OK" {
+			t.Errorf("%s = %d %q, want 200 OK", path, w.Code, w.Body.String())
+		}
+	}
+}
+
 func TestNormalizeTitleValidation(t *testing.T) {
 	tests := []struct {
 		name  string
