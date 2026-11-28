@@ -6,6 +6,9 @@ build/
 .DS_Store
 docker-compose.override.yml
 backend/todo-api
+backend/todo-server
+.todo-backend.pid
+.todo-frontend.pid
 *.backup
 backend/go-todo/
 frontend/todo-frontend/

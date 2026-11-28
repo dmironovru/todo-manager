@@ -1,0 +1,6 @@
+.env
+.env.*
+*.log
+todo-api
+todo-server
+*_test.go

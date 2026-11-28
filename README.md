@@ -1,6 +1,8 @@
-# 🚀 Todo Manager — Fullstack приложение на React + Go + PostgreSQL
+# 🚀 Todo Manager — React + Go + PostgreSQL
 
-Простой и надёжный менеджер задач без ограничения задач.
+Небольшой менеджер задач для портфолио: создание, редактирование, отметка о выполнении и удаление задач. Без авторизации и искусственного ограничения на количество дел — всё хранится в PostgreSQL и поднимается одной командой.
+
+[Живое демо](https://dmitrymironov.ru/lab/) · [Отчёт по code review](docs/REVIEW.md)
 
 ## 📸 Скриншоты
 
@@ -12,138 +14,143 @@
 
 ## 🎯 Возможности
 
-- ✅ Создание задач — добавление новых задач с валидацией
-- ✅ Редактирование задач — изменение текста задачи (двойной клик или кнопка ✏️)
-- ✅ Отметка о выполнении — чекбокс для каждой задачи
-- ✅ Удаление задач — удаление одной задачи или всех сразу
-- ✅ Без ограничений на количество задач — можно добавлять сколько угодно
-- ✅ Подтверждение очистки — перед удалением всех задач запрашивается подтверждение
-- ✅ Статистика — отображение общего количества и выполненных задач
-- ✅ Обработка ошибок — все ошибки выводятся в интерфейс
-- ✅ Готов к деплою — Docker Compose поднимает всё одной командой
+- создание задачи с валидацией (не пустая, до 500 символов);
+- редактирование текста двойным кликом или кнопкой ✏️;
+- отметка о выполнении чекбоксом — частичный `PUT` не сбрасывает текст и наоборот;
+- удаление одной задачи или всех сразу с подтверждением;
+- статистика: всего / выполнено;
+- ошибки API отображаются в интерфейсе;
+- пустое состояние и индикатор загрузки;
+- Docker Compose поднимает фронтенд, API и БД одной командой.
 
-## 🛠️ Технологический стек
+## 🛠️ Стек
 
 | Компонент | Технология |
-|-----------|------------|
-| Frontend | React 19, Axios, CSS (Create React App) |
-| Backend | Go 1.22, Fiber, pgx |
+|---|---|
+| Frontend | React 19, Axios, CSS, Create React App |
+| Backend | Go 1.22, `net/http` + pgx v5 |
 | База данных | PostgreSQL 16 |
-| Контейнеризация | Docker, Docker Compose |
-| Прокси | Nginx |
+| Прокси | Nginx (в Docker), CRA dev-proxy (локально) |
+| Инфраструктура | Docker Compose, GitHub Actions |
 
-## 📁 Структура проекта
+## 📁 Структура
+
+```text
 todo-manager/
 ├── backend/
-│ ├── main.go # Основной файл бэкенда
-│ ├── go.mod # Go-модуль
-│ ├── Dockerfile # Образ для бэкенда
-│ └── todo-api # Скомпилированный бинарник
+│   ├── main.go            # API на net/http + pgx
+│   ├── main_test.go       # тесты API (нужна PostgreSQL)
+│   ├── main_helpers_test.go
+│   ├── Dockerfile
+│   └── .dockerignore
 ├── frontend/
-│ ├── src/
-│ │ ├── App.js # Главный React-компонент
-│ │ ├── App.css # Стили
-│ │ └── index.js # Точка входа
-│ ├── public/ # Статика
-│ ├── package.json # Зависимости
-│ ├── Dockerfile # Образ для фронтенда
-│ └── nginx.conf # Конфиг Nginx
-├── docker-compose.yml # Оркестрация сервисов
-├── start.sh / stop.sh # Скрипты управления
-├── screenshots/ # Скриншоты
-└── README.md
+│   ├── src/App.js         # весь UI и работа с API
+│   ├── src/App.test.js    # тесты React Testing Library
+│   ├── nginx.conf         # прокси /api на бэкенд
+│   ├── Dockerfile
+│   └── .dockerignore
+├── .env.example
+├── docker-compose.yml
+├── start.sh / stop.sh
+└── docs/REVIEW.md
+```
 
-text
+## 🚀 Быстрый старт
 
-## 🐳 Как работает бэкенд
-
-**Файл:** `backend/main.go`
-
-Бэкенд написан на Go с использованием фреймворка **Fiber** и драйвера **pgx** для PostgreSQL.
-
-**Основные эндпоинты:**
-
-| Метод | Эндпоинт | Описание |
-|-------|----------|----------|
-| GET | `/api/tasks` | Получение всех задач |
-| POST | `/api/tasks` | Создание новой задачи |
-| PUT | `/api/tasks/:id` | Обновление задачи (текст или статус) |
-| DELETE | `/api/tasks/:id` | Удаление задачи по ID |
-| DELETE | `/api/tasks` | Удаление всех задач |
-
-**Структура задачи (PostgreSQL):**
-
-```sql
-CREATE TABLE tasks (
-    id          SERIAL PRIMARY KEY,
-    title       TEXT NOT NULL,
-    completed   BOOLEAN DEFAULT FALSE,
-    created_at  TIMESTAMP DEFAULT NOW()
-);
-🎨 Как работает фронтенд
-Файл: frontend/src/App.js
-
-React-приложение использует Axios для HTTP-запросов к бэкенду.
-
-Главные компоненты:
-
-Компонент	Описание
-Список задач	Отображает все задачи из БД
-Форма добавления	Поле ввода + кнопка «Добавить» (Enter для отправки)
-Чекбокс	Изменяет статус completed
-Редактирование	Двойной клик или кнопка ✏️ для редактирования
-Удаление	Кнопка 🗑️ для каждой задачи
-Очистка всех	Кнопка «Очистить всё» с подтверждением
-Статистика	Отображение общего количества и выполненных задач
-Ошибки	Вывод ошибок в интерфейс
-🐳 Архитектура (Docker Compose)
-Файл: docker-compose.yml
-
-Три контейнера:
-
-PostgreSQL — база данных
-
-Backend (Go) — API-сервер
-
-Frontend (React + Nginx) — статическая сборка React, обслуживаемая Nginx
-
-Переменные окружения:
-
-env
-# Backend
-DATABASE_URL=postgres://todo_user:todo_pass@db:5432/todo_db
-PORT=8080
-
-# Frontend
-REACT_APP_API_URL=http://localhost:8080/api
-🚀 Запуск
-bash
-# Клонирование
+```bash
 git clone https://github.com/dmironovru/todo-manager.git
 cd todo-manager
-
-# Запуск
+cp .env.example .env
+# Откройте .env и замените POSTGRES_PASSWORD на свой
 ./start.sh
+```
 
-# Остановка
-./stop.sh
 После запуска:
 
-Фронтенд: http://localhost:3000
+- интерфейс — http://localhost:3000
+- API — http://localhost:8080/api/tasks
+- healthcheck — http://localhost:8080/health (или http://localhost:3000/api/health через прокси)
 
-Бэкенд: http://localhost:8080
+Остановка: `./stop.sh` (или `docker compose down`).
 
-## Code review
+`start.sh` создаст `.env` из шаблона, если файла нет, но **пароль из шаблона нужно заменить** перед использованием вне localhost. Compose читает корневой `.env`; `backend/.env` проектом не используется.
 
-Проект прошёл внешний code review с воспроизведением багов HTTP-запросами
-и тестами. Отчёт: [docs/REVIEW.md](docs/REVIEW.md).
+### Нативный запуск без Docker
 
-- найдено **15 проблем** (2 критичных, 8 средних, 5 мелких);
-- **10 исправлено** патчем с 7 тестами — [PR #1](https://github.com/dmironovru/todo-manager/pull/1);
-- главный баг: галочка «выполнено» слетала при переименовании задачи (PUT перезаписывал `completed`);
-- чистка репозитория (удалён бинарник 14.6 МБ, битые сабмодули) — [PR #2](https://github.com/dmironovru/todo-manager/pull/2);
-- compose: убран `version`, возвращён healthcheck, убран мёртвый `REACT_APP_API_URL` — [PR #3](https://github.com/dmironovru/todo-manager/pull/3).
+Нужен локальный PostgreSQL на порту 5432 с пользователем/БД из `.env`. Запуск:
 
-👤 Автор
-Дмитрий Миронов
-GitHub: dmironovru
+```bash
+TODO_NATIVE=1 ./start.sh
+```
+
+В этом режиме `start.sh` собирает бинарник `backend/todo-server`, пишет PID-файлы и завершает только свои процессы при `./stop.sh`.
+
+## ⚙️ Переменные окружения
+
+| Переменная | По умолчанию | Назначение |
+|---|---|---|
+| `POSTGRES_USER` | `todo_user` | Пользователь БД |
+| `POSTGRES_PASSWORD` | — (обязательно) | Пароль БД, задаётся в корневом `.env` |
+| `POSTGRES_DB` | `todo_db` | Имя базы |
+| `CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Разрешённые Origin через запятую; `*` только для демо; пусто = same-origin |
+
+Бэкенд читает `DATABASE_URL` в формате `postgres://user:password@host:5432/db`. Без него сервер не стартует — зашитых паролей в коде нет.
+
+## 🔌 API
+
+| Метод | Путь | Описание |
+|---|---|---|
+| `GET` | `/api/tasks` | Список задач (всегда массив, даже если пусто) |
+| `POST` | `/api/tasks` | Создать задачу, тело `{"title":"..."}` → `201` + задача |
+| `PUT` | `/api/tasks/{id}` | Частичное обновление `title` и/или `completed` → `200` + задача |
+| `DELETE` | `/api/tasks/{id}` | Удалить задачу → `204`; нет записи → `404` |
+| `DELETE` | `/api/tasks` | Очистить все задачи → `204` |
+| `GET` | `/health`, `/api/health` | `OK`; второй адрес доступен через Nginx |
+
+Особенности контракта:
+
+- `PUT` с несуществующим `id` → `404`, с пустым `title` → `400`;
+- тело запроса ограничено 1 MiB, лишний JSON после первого объекта → `400`;
+- названия обрезаются по пробелам и ограничены 500 символами;
+- `CORS_ORIGINS` по умолчанию разрешает только локальный фронтенд.
+
+Схема создаётся автоматически при старте API:
+
+```sql
+CREATE TABLE IF NOT EXISTS tasks (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    completed BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+## ✅ Проверки
+
+GitHub Actions (`main`, push/PR) прогоняет `gofmt`, `go vet`, `go build`, `go test` с сервисом PostgreSQL, `docker compose config`, а также `npm test` и `npm run build`.
+
+Локально:
+
+```bash
+cd backend && gofmt -l . && go vet ./... && go test ./...
+cd ../frontend && CI=true npm test -- --watchAll=false && npm run build
+```
+
+Тесты API без PostgreSQL пропускаются, а не падают. Чтобы прогнать их полностью:
+
+```bash
+DATABASE_URL='postgres://todo_user:todo_pass@localhost:5434/todo_db' go test -count=1 -v ./...
+```
+
+## История исправлений
+
+Проект прошёл внешний code review: найдено 15 проблем, в том числе потеря галочки при переименовании и пароль БД в публичном коде. Подробности — [docs/REVIEW.md](docs/REVIEW.md).
+
+- PR #1 — исправления API и 7 тестов;
+- PR #2 — удаление бинарника и битых сабмодулей;
+- PR #3 — чистка compose;
+- PR #4 — отчёт по ревью;
+- PR #5 — GitHub Actions;
+- follow-up — лимит тела запроса, настраиваемый CORS, graceful shutdown, env-driven compose, безопасные `start.sh`/`stop.sh`, обновлённые тесты и документация.
+
+👤 **Автор:** Дмитрий Миронов · [GitHub](https://github.com/dmironovru)

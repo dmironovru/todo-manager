@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
 
+env:
+  POSTGRES_USER: todo_user
+  POSTGRES_PASSWORD: todo_pass
+  POSTGRES_DB: todo_db
+  CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -19,7 +25,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U todo_user"
+          --health-cmd "pg_isready -U todo_user -d todo_db"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 5
@@ -28,23 +34,33 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.22'
+          cache-dependency-path: backend/go.sum
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
+        working-directory: backend
       - run: go vet ./...
+        working-directory: backend
+      - run: go build ./...
         working-directory: backend
       - run: go test -count=1 -v ./...
         working-directory: backend
         env:
           DATABASE_URL: postgres://todo_user:todo_pass@localhost:5432/todo_db
+      - name: docker compose config
+        run: docker compose config --quiet
 
   frontend:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-        working-directory: frontend
-      - run: npm test -- --watchAll=false
-        working-directory: frontend
+      - run: CI=true npm test -- --watchAll=false
       - run: npm run build
-        working-directory: frontend
